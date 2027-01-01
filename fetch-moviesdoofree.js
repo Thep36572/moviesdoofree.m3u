@@ -22,12 +22,21 @@ const CAT_MAP = {
   '/category/thriller-2/': '/ดู/category/thriller-2/'
 };
 
-// ===== กันรันซ้ำวันละ 1 ครั้ง =====
-const today = new Date().toISOString().split('T')[0];
+// ===== กันรันซ้ำสัปดาห์ละ 1 ครั้ง =====
+function getWeekKey(date = new Date()) {
+  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+  const dayNum = d.getUTCDay() || 7; // จันทร์=1 ... อาทิตย์=7
+  d.setUTCDate(d.getUTCDate() + 4 - dayNum); // ย้ายไปวันพฤหัสของสัปดาห์นั้น
+  const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+const currentWeek = getWeekKey();
 if (process.env.FORCE_RUN !== 'true' && fs.existsSync(LAST_RUN_FILE)) {
   const lastRun = fs.readFileSync(LAST_RUN_FILE, 'utf8').trim();
-  if (lastRun === today) {
-    console.log(`ข้ามการรัน: วันนี้ (${today}) รันไปแล้ว`);
+  if (lastRun === currentWeek) {
+    console.log(`ข้ามการรัน: สัปดาห์นี้ (${currentWeek}) รันไปแล้ว`);
     process.exit(0);
   }
 }
@@ -134,8 +143,7 @@ async function fetchStream(url) {
 async function main() {
   console.log('เริ่มดึงข้อมูล MoviesDooFree...');
 
-  // ดึงทุกหมวดตาม CAT_MAP (สามารถปรับ MAX_PAGES ต่อหมวดได้)
-  const MAX_PAGES = 3; // ปรับได้ตามต้องการ
+  const MAX_PAGES = 3;
   const allMovies = [];
   const seenSlugs = new Set();
 
@@ -156,7 +164,6 @@ async function main() {
 
   console.log(`\nพบรายการทั้งหมด ${allMovies.length} รายการ`);
 
-  // ดึง m3u8 ทีละเรื่อง
   const lines = ['#EXTM3U'];
   let count = 0;
 
@@ -171,14 +178,14 @@ async function main() {
     } else {
       console.log(`ข้าม: ${m.name} (ไม่พบ m3u8)`);
     }
-    await new Promise(r => setTimeout(r, 300)); // หน่วงกัน rate limit
+    await new Promise(r => setTimeout(r, 300));
   }
 
   fs.writeFileSync(OUTPUT_FILE, lines.join('\n') + '\n', 'utf8');
-  fs.writeFileSync(LAST_RUN_FILE, today, 'utf8');
+  fs.writeFileSync(LAST_RUN_FILE, currentWeek, 'utf8');
 
   console.log(`\nบันทึก ${count} ช่องลง ${OUTPUT_FILE}`);
-  console.log(`บันทึกวันที่รัน: ${today}`);
+  console.log(`บันทึกสัปดาห์ที่รัน: ${currentWeek}`);
 }
 
 main().catch((err) => {
