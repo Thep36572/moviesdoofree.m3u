@@ -3,7 +3,7 @@ name: Fetch MoviesDooFree M3U
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 0 * * 3'  # ทุกวันพุธ 07:00 น. ไทย
+    - cron: '0 0 * * 3'
   push:
     paths:
       - 'fetch-moviesdoofree.js'
@@ -31,7 +31,7 @@ jobs:
       - name: Fetch MoviesDooFree
         run: node fetch-moviesdoofree.js
         env:
-          FORCE_RUN: 'true'   # ให้รันทุกครั้งที่ trigger (ไม่ข้าม)
+          FORCE_RUN: 'true'
 
       - name: Commit outputs
         run: |
@@ -39,5 +39,5 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add -f moviesdoofree.m3u .seen_slugs.json
           git diff --staged --quiet || git commit -m "Update moviesdoofree.m3u (merge) [skip ci]"
-          git pull --rebase --autostash origin main
+          git pull --rebase -X theirs --autostash origin main || true
           git push
