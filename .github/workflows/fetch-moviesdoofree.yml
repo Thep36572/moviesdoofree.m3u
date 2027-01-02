@@ -1,14 +1,9 @@
 name: Fetch MoviesDooFree M3U
 
 on:
-  # รันด้วยมือ (Actions tab -> Run workflow)
   workflow_dispatch:
-
-  # รันอัตโนมัติสัปดาห์ละ 1 ครั้ง ทุกวันพุธ เวลา 00:00 UTC = 07:00 น. ไทย
   schedule:
-    - cron: '0 0 * * 3'
-
-  # รันเมื่อ push ไฟล์ script หรือ workflow
+    - cron: '0 0 * * 3'  # ทุกวันพุธ 07:00 น. ไทย
   push:
     paths:
       - 'fetch-moviesdoofree.js'
@@ -17,7 +12,7 @@ on:
 jobs:
   fetch:
     runs-on: ubuntu-22.04
-    timeout-minutes: 30
+    timeout-minutes: 60
     permissions:
       contents: write
 
@@ -33,15 +28,16 @@ jobs:
       - name: Install dependencies
         run: npm install axios cheerio
 
-      - name: Fetch MoviesDooFree M3U
+      - name: Fetch MoviesDooFree
         run: node fetch-moviesdoofree.js
         env:
-          FORCE_RUN: ${{ github.event_name == 'workflow_dispatch' && 'true' || 'false' }}
+          FORCE_RUN: 'true'   # ให้รันทุกครั้งที่ trigger (ไม่ข้าม)
 
-      - name: Commit M3U
+      - name: Commit outputs
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add moviesdoofree.m3u .last_run_date
-          git diff --staged --quiet || git commit -m "Update moviesdoofree.m3u [skip ci]"
+          git add -f moviesdoofree.m3u .seen_slugs.json
+          git diff --staged --quiet || git commit -m "Update moviesdoofree.m3u (merge) [skip ci]"
+          git pull --rebase --autostash origin main
           git push
